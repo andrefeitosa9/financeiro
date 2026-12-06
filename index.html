@@ -64,7 +64,7 @@ div.fl{font-size:13px;color:var(--mut);margin-bottom:6px}
 // origens: Nubank | Itaú (cartões) | Conta Nubank | Conta Itaú | Conta | Cartão de terceiro (cartão emprestado, fora dos gastos)
 // fixos: [descrição, categoria, valor, estimado 0/1, último mês ou "", observação, origem]   rend: [mês, caixinha, valor]   reemb: [mês, descrição, valor, conta]
 // regras: Nubank fecha no último dia do mês (compra nesse dia vai p/ a próxima) e vence dia 7; Itaú fecha dia 1 e vence dia 8 (compras do mês M vencem em M+1)
-const SEED=/*SEED_INI*/{"upd":"2026-12-06","inv":{},"lanc":[],"fixos":[],"rend":[],"reemb":[],"rec":[],"cfg":{"ini":"2026-12","origens":[{"id":"Nubank","nome":"Cartão Nubank","tipo":"cartao","fecha":0,"venc":7,"cor":"#8a05be"},{"id":"Itaú","nome":"Cartão Itaú","tipo":"cartao","fecha":1,"venc":8,"cor":"#f59e0b"},{"id":"Cartão de terceiro","nome":"Cartão de terceiro","tipo":"cartao","fecha":0,"venc":7,"cor":"#14b8a6","terceiro":1},{"id":"Conta Nubank","nome":"Conta Nubank","tipo":"conta","cor":"#c084fc","saldo":0},{"id":"Conta Itaú","nome":"Conta Itaú","tipo":"conta","cor":"#c2410c","saldo":0}],"cats":[{"n":"Mercado","c":"#22c55e"},{"n":"Restaurantes","c":"#f97316"},{"n":"Casa","c":"#3b82f6"},{"n":"Eletro & Móveis","c":"#8b5cf6"},{"n":"Veículo","c":"#64748b"},{"n":"Transporte","c":"#14b8a6"},{"n":"Lazer","c":"#ec4899"},{"n":"Saúde","c":"#ef4444"},{"n":"Vestuário","c":"#eab308"},{"n":"Moradia","c":"#0ea5e9"},{"n":"Educação","c":"#06b6d4"},{"n":"Assinaturas","c":"#84cc16"},{"n":"Outros","c":"#9ca3af"}],"v":3},"mov":[],"pagos":[],"metas":[]}/*SEED_FIM*/;
+const SEED=/*SEED_INI*/{"upd":"2026-12-06","inv":{},"lanc":[],"fixos":[],"rend":[],"reemb":[],"rec":[],"cfg":{"ini":"2026-12","origens":[{"id":"Nubank","nome":"Cartão Nubank","tipo":"cartao","fecha":0,"venc":7,"cor":"#8a05be"},{"id":"Itaú","nome":"Cartão Itaú","tipo":"cartao","fecha":1,"venc":8,"cor":"#f59e0b"},{"id":"Cartão de terceiro","nome":"Cartão de terceiro","tipo":"cartao","fecha":0,"venc":7,"cor":"#14b8a6","terceiro":1},{"id":"Conta Nubank","nome":"Conta Nubank","tipo":"conta","cor":"#c084fc","saldo":0},{"id":"Conta Itaú","nome":"Conta Itaú","tipo":"conta","cor":"#c2410c","saldo":0}],"cats":[{"n":"Mercado","c":"#22c55e"},{"n":"Restaurantes","c":"#f97316"},{"n":"Casa","c":"#3b82f6"},{"n":"Eletro & Móveis","c":"#8b5cf6"},{"n":"Veículo","c":"#64748b"},{"n":"Transporte","c":"#14b8a6"},{"n":"Lazer","c":"#ec4899"},{"n":"Saúde","c":"#ef4444"},{"n":"Vestuário","c":"#eab308"},{"n":"Moradia","c":"#0ea5e9"},{"n":"Educação","c":"#06b6d4"},{"n":"Assinaturas","c":"#84cc16"},{"n":"Outros","c":"#9ca3af"}],"v":3},"mov":[],"pagos":[],"metas":[],"ing":[]}/*SEED_FIM*/;
 const $=i=>document.getElementById(i),LS="fin_dados_v1",K={l:"lanc",x:"fixos",m:"mov",i:"rend"};
 const MN=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"],
 DEF_CATS=[["Mercado","#22c55e"],["Restaurantes","#f97316"],["Casa","#3b82f6"],["Eletro & Móveis","#8b5cf6"],["Veículo","#64748b"],["Transporte","#14b8a6"],["Lazer","#ec4899"],["Saúde","#ef4444"],["Vestuário","#eab308"],["Moradia","#0ea5e9"],["Educação","#06b6d4"],["Assinaturas","#84cc16"],["Outros","#9ca3af"]],
@@ -78,7 +78,7 @@ Gm=r=>r[9]||(isC(r[2])?mprev(r[0]):r[0]),
 today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),
 fm=(d,o)=>{const[y,m,dd]=d.split("-").map(Number),n=y*12+m-1,O=ori(o);if(!O||O.tipo!="cartao")return ym(n);
  const ld=(yy,mm)=>new Date(yy,mm,0).getDate(),F=O.fecha||0,V=O.venc||1,Fe=F?Math.min(F,ld(y,m)):ld(y,m),c=dd<Fe?n:n+1,cy=Math.floor(c/12),cm=c%12+1,Fc=F?Math.min(F,ld(cy,cm)):ld(cy,cm);return ym(V>Fc?c:c+1)},
-norm=d=>{const c=d.cfg=d.cfg||{};c.ini=c.ini||"2027-01";["lanc","fixos","rend","reemb","rec","mov","pagos","metas"].forEach(k=>{if(!d[k]){d[k]=[];if(k=="mov"||k=="pagos")d._m=1}});d.inv=d.inv||{};
+norm=d=>{const c=d.cfg=d.cfg||{};c.ini=c.ini||"2027-01";["lanc","fixos","rend","reemb","rec","mov","pagos","metas","ing"].forEach(k=>{if(!d[k]){d[k]=[];if(k=="mov"||k=="pagos")d._m=1}});d.inv=d.inv||{};
  if(!c.origens){const cs=d.contas||{};c.origens=clone(DEF_OR).map(o=>{if(o.tipo=="conta")o.saldo=+cs[o.id.replace("Conta ","")]||0;return o});d._m=1}
  if(!c.cats){c.cats=DEF_CATS.map(([n,k])=>({n,c:k}));d._m=1}
  if("contas" in d){delete d.contas;d._m=1}
@@ -133,7 +133,8 @@ sFull=()=>({sync:"Sincronizando…",ok:"Sincronizado"+(SYS.at?" às "+new Date(S
 sB=()=>{const q=$("sy");if(q){q.textContent=sTxt();q.className="s "+(SYS.st=="ok"&&!SYS.pend?"ok":SYS.st=="err"||SYS.st=="conflict"?"ru":"")}const w=$("sy2");if(w)w.textContent=sFull()},
 syw=()=>!SY?"":SYS.st=="conflict"?`<div class="al">⚠ Os dados mudaram em outro aparelho. Vá em Ajustes e escolha qual versão manter.</div>`:SYS.st=="err"?`<div class="al">☁ Não consegui sincronizar: ${e(SYS.msg||"erro")}. Seus dados estão salvos neste aparelho.</div>`:"";
 function sSched(){if(!SY)return;SYS.pend=1;clearTimeout(SYS.t);SYS.t=setTimeout(()=>sPush(),600);sB()}
-async function sPull(force){if(!SY||SYS.busy)return;SYS.busy=1;SYS.st="sync";sB();
+async function sPull(force){await sPull0(force);qIngest()}
+async function sPull0(force){if(!SY||SYS.busy)return;SYS.busy=1;SYS.st="sync";sB();
  try{const r=await gh("GET");
   if(r.status==404){SYS.busy=0;SYS.rts=null;SYS.sha=null;return await sPush()}
   if(!r.ok)throw Error(sErr(r.status));
@@ -189,7 +190,7 @@ function vP(){const m=S.m,c=calc(m),AC=accts(),cs=sum(AC.map(sa)),ri=sum(D.rend.
  const it=Object.values(g).sort((x,y)=>y.v-x.v).slice(0,S.cat?15:8),tp=it.length?it[0].v:1,tc=sum(rows.map(r=>r[5])),
  [yy,mm]=(m||"2000-01").split("-").map(Number),nx=ym(yy*12+mm),G=S.fo!="p",nf=!S.tp&&!S.o,oi=o=>D.cfg.origens.indexOf(o),CO=X.CL.concat(TO),
  pts=CO.map(o=>({o,v:c.cn(o.id)})).concat([{o:{nome:"Gastos fixos"+(m?" de "+ml(nx):""),cor:TY.Fixos},v:c.fxa}]).filter(p=>p.v>0),gap=cs-c.pay,nest=c.b.filter(r=>r[8]=="F"&&/estimado/.test(r[7])).length;
- return`${nq?`<div class="al">⚠ ${nq} lançamentos sem categoria.</div>`:""}${bkw()}${syw()}
+ return`${nq?`<div class="al">⚠ ${nq} lançamentos sem categoria.</div>`:""}${bkw()}${syw()}${qw()}
 <div class="strip"><div><span>Conta corrente</span><b>${f(cs)}</b><small>${AC.map(o=>e(o.nome)+" "+f(sa(o))).join("<br>")}</small></div><div><span>Investimentos</span><b>${f(iv)}</b><small>rendimento acumulado ${f(ri)}</small></div></div>
 <section class="hero${!G&&nf?" sel":""}" onclick="fk(1)"><div class="hl">${m?"Preciso ter até 01/"+ml(nx):"Total a pagar (todos os meses)"}</div><div class="hv">${f(c.pay)}</div><div class="hb">${pts.length?pts.map(p=>`<i title="${e(p.o.nome)}" style="flex:${p.v};background:${e(p.o.cor)}"></i>`).join(""):`<i style="flex:1;background:rgba(255,255,255,.2)"></i>`}</div>
 <div class="hleg">${pts.map(p=>`<span><i style="background:${e(p.o.cor)}"></i>${e(p.o.nome)} <b>${f(p.v)}</b></span>`).join("")}</div>
@@ -274,6 +275,29 @@ function dl(k,i,b){if(!b.dataset.c){b.dataset.c=1;b.textContent="Confirmar?";b.c
 function dall(b){if(!b.dataset.c){b.dataset.c=1;b.textContent="Confirmar exclusão?";return}const r0=S.ed.row;
  mutate(x=>{x.lanc=x.lanc.filter(r=>!(r[2]==r0[2]&&r[3]==r0[3]&&r[4]==r0[4]&&r[6]&&r[7]==r0[7]))}).then(()=>{S.ed=null;S.tab="l";render()}).catch(x=>{S.msg=String(x.message||x);view()})}
 
+
+// ----- FILA DO BOT (Telegram) -----
+const qH=()=>({"Authorization":"Bearer "+SY.token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}),qU=n=>"https://api.github.com/repos/"+encodeURIComponent(SY.owner)+"/"+encodeURIComponent(SY.repo)+"/contents/entrada"+(n?"/"+encodeURIComponent(n):"");
+function qRow(x,j){const O=x.cfg.origens,og=id=>O.find(o=>o.id==id),num=v=>typeof v=="number"&&isFinite(v)&&v>0,dt=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||""),mes=s=>/^\d{4}-\d{2}$/.test(s||"");
+ if(!j||!j.id||!num(j.valor))return"registro inválido";
+ if(j.tipo=="gasto"){if(!og(j.origem)||!dt(j.data)||!j.desc)return"gasto incompleto";const o=j.origem,v=j.valor,n=Math.min(60,Math.max(1,parseInt(j.parcelas)||1)),m=fm(j.data,o),a2=m.split("-").map(Number),base=a2[0]*12+a2[1]-1,p1=Math.round(v/n*100)/100;
+  for(let k=0;k<n;k++)x.lanc.push([ym(base+k),k?"":j.data,o,j.desc,j.cat||"A classificar",k==n-1?Math.round((v-p1*(n-1))*100)/100:p1,n>1?(k+1)+"/"+n:"",j.obs||""]);return""}
+ if(j.tipo=="fixo"){if(!og(j.origem)||!j.desc)return"fixo incompleto";x.fixos.push([j.desc,j.cat||"A classificar",j.valor,j.estimado?1:0,mes(j.fim)?j.fim:"",j.obs||"",j.origem,mes(j.inicio)?j.inicio:""]);return""}
+ if(j.tipo=="mov"){const t=j.ty,c=og(j.origem);if(!c||c.tipo!="conta"||!dt(j.data)||!["e","s","t"].includes(t))return"movimentação incompleta";if(t=="t"){const d=og(j.destino);if(!d||d.tipo!="conta"||d.id==c.id)return"transferência incompleta"}
+  x.mov.push([j.data,t,j.origem,j.valor,j.desc||"",t=="t"?j.destino:""]);return""}
+ if(j.tipo=="rend"){if(!mes(j.mes)||!(j.caixinha in x.inv))return"rendimento incompleto";x.rend.push([j.mes,j.caixinha,j.valor]);return""}
+ return"tipo desconhecido"}
+async function qIngest(){if(!SY||SYS.q||SYS.st=="conflict")return;SYS.q=1;
+ try{const r=await fetch(qU(),{cache:"no-store",headers:qH()});if(r.status==404||!r.ok)return;
+  const ls=(await r.json()).filter(f=>f.type=="file"&&/\.json$/.test(f.name)).sort((p,q)=>p.name<q.name?-1:1);if(!ls.length)return;
+  const its=[];for(const f of ls){try{const g=await fetch(qU(f.name),{cache:"no-store",headers:qH()});if(!g.ok)continue;const jj=await g.json();its.push({f,j:JSON.parse(b64d(jj.content)),sha:jj.sha})}catch(x){}}
+  if(!its.length)return;const res=[];
+  await mutate(x=>{x.ing=x.ing||[];its.forEach(it=>{if(x.ing.includes(it.j&&it.j.id)){res.push("dup");return}const t=x.lanc.length,u=x.fixos.length,v=x.mov.length,w=x.rend.length;let er="";try{er=qRow(x,it.j)}catch(e){er="erro ao ler"}
+   if(er){x.lanc.length=t;x.fixos.length=u;x.mov.length=v;x.rend.length=w;res.push("erro:"+er)}else{x.ing.push(it.j.id);if(x.ing.length>300)x.ing.splice(0,x.ing.length-300);res.push("ok")}})});
+  let n=0,e2=0;for(let i=0;i<its.length;i++){if(res[i]=="ok")n++;if((res[i]||"").startsWith("erro"))e2++;if(res[i]=="ok"||res[i]=="dup"){try{await fetch(qU(its[i].f.name),{method:"DELETE",headers:Object.assign({"Content-Type":"application/json"},qH()),body:JSON.stringify({message:"importado pelo site",sha:its[i].sha})})}catch(x){}}}
+  if(n||e2){S.qmsg=(n?"✔ "+n+" lançamento"+(n>1?"s":"")+" do Telegram importado"+(n>1?"s":"")+".":"")+(e2?(n?" ":"")+"⚠ "+e2+" não pôde ser importado (veja a pasta entrada do repositório).":"");render()}
+ }catch(x){}finally{SYS.q=0}}
+const qw=()=>S.qmsg?`<div class="al">${e(S.qmsg)} <button class="mini" onclick="S.qmsg='';view()">Fechar</button></div>`:"";
 // ----- METAS -----
 const MC=()=>{const cm=today().slice(0,7);return X.gmeses.includes(cm)?cm:(X.gmeses[X.gmeses.length-1]||cm)},
 mAtual=m=>{const it=m.itens||[],all=it.includes("@contas"),inv=it.includes("@invest");let v=0;accts().forEach(o=>{if(all||it.includes("c:"+o.id))v+=sa(o)});Object.keys(D.inv).forEach(k=>{if(inv||it.includes("i:"+k))v+=D.inv[k]+sum(D.rend.filter(r=>r[1]==k).map(r=>r[2]))});return v},
