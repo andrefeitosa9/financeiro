@@ -303,7 +303,7 @@ function dall(b){if(!b.dataset.c){b.dataset.c=1;b.textContent="Confirmar exclus�
 
 
 // ----- FILA DO BOT (Telegram) -----
-const qH=()=>({"Authorization":"Bearer "+SY.token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}),qU=n=>"https://api.github.com/repos/"+encodeURIComponent(SY.owner)+"/"+encodeURIComponent(SY.repo)+"/contents/entrada"+(n?"/"+encodeURIComponent(n):"");
+const qH=()=>({"Authorization":"Bearer "+SY.token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}),qU=n=>"https://api.github.com/repos/"+encodeURIComponent(SY.owner)+"/"+encodeURIComponent(SY.repo)+"/contents/"+(BETA?"entrada-beta":"entrada")+(n?"/"+encodeURIComponent(n):"");
 function qRow(x,j){const O=x.cfg.origens,og=id=>O.find(o=>o.id==id),num=v=>typeof v=="number"&&isFinite(v)&&v>0,dt=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||""),mes=s=>/^\d{4}-\d{2}$/.test(s||"");
  if(!j||!j.id||!num(j.valor))return"registro inválido";
  if(j.tipo=="gasto"){if(!og(j.origem)||!dt(j.data)||!j.desc)return"gasto incompleto";const o=j.origem,v=j.valor,n=Math.min(60,Math.max(1,parseInt(j.parcelas)||1)),m=fm(j.data,o),a2=m.split("-").map(Number),base=a2[0]*12+a2[1]-1,p1=Math.round(v/n*100)/100;
@@ -313,7 +313,7 @@ function qRow(x,j){const O=x.cfg.origens,og=id=>O.find(o=>o.id==id),num=v=>typeo
   x.mov.push([j.data,t,j.origem,j.valor,j.desc||"",t=="t"?j.destino:""]);return""}
  if(j.tipo=="rend"){if(!mes(j.mes)||!(j.caixinha in x.inv))return"rendimento incompleto";x.rend.push([j.mes,j.caixinha,j.valor]);return""}
  return"tipo desconhecido"}
-async function qIngest(){if(BETA||!SY||SYS.q||SYS.st=="conflict")return;SYS.q=1;
+async function qIngest(){if(!SY||SYS.q||SYS.st=="conflict")return;SYS.q=1;
  try{const r=await fetch(qU(),{cache:"no-store",headers:qH()});if(r.status==404||!r.ok)return;
   const ls=(await r.json()).filter(f=>f.type=="file"&&/\.json$/.test(f.name)).sort((p,q)=>p.name<q.name?-1:1);if(!ls.length)return;
   const its=[];for(const f of ls){try{const g=await fetch(qU(f.name),{cache:"no-store",headers:qH()});if(!g.ok)continue;const jj=await g.json();its.push({f,j:JSON.parse(b64d(jj.content)),sha:jj.sha})}catch(x){}}
@@ -321,7 +321,7 @@ async function qIngest(){if(BETA||!SY||SYS.q||SYS.st=="conflict")return;SYS.q=1;
   await mutate(x=>{x.ing=x.ing||[];its.forEach(it=>{if(x.ing.includes(it.j&&it.j.id)){res.push("dup");return}const t=x.lanc.length,u=x.fixos.length,v=x.mov.length,w=x.rend.length;let er="";try{er=qRow(x,it.j)}catch(e){er="erro ao ler"}
    if(er){x.lanc.length=t;x.fixos.length=u;x.mov.length=v;x.rend.length=w;res.push("erro:"+er)}else{x.ing.push(it.j.id);if(x.ing.length>300)x.ing.splice(0,x.ing.length-300);res.push("ok")}})});
   let n=0,e2=0;const nm=[];for(let i=0;i<its.length;i++){if(res[i]=="ok"){n++;const q=its[i].j;nm.push((q.desc||q.caixinha||"lançamento")+" "+f(q.valor))}if((res[i]||"").startsWith("erro"))e2++;if(res[i]=="ok"||res[i]=="dup"){try{await fetch(qU(its[i].f.name),{method:"DELETE",headers:Object.assign({"Content-Type":"application/json"},qH()),body:JSON.stringify({message:"importado pelo site",sha:its[i].sha})})}catch(x){}}}
-  if(n||e2){S.qmsg=(n?"✔ "+n+" lançamento"+(n>1?"s":"")+" do Telegram importado"+(n>1?"s":"")+": "+nm.slice(0,5).join("; ")+(nm.length>5?"…":"")+". Se um deles foi cancelado no Telegram depois de importado, exclua pelo Extrato.":"")+(e2?(n?" ":"")+"⚠ "+e2+" não pôde ser importado (veja a pasta entrada do repositório).":"");render()}
+  if(n||e2){S.qmsg=(n?"✔ "+n+" lançamento"+(n>1?"s":"")+(BETA?" do banco (Pluggy)":" do Telegram")+" importado"+(n>1?"s":"")+": "+nm.slice(0,5).join("; ")+(nm.length>5?"…":"")+(BETA?". Confira o Extrato e corrija o que precisar.":". Se um deles foi cancelado no Telegram depois de importado, exclua pelo Extrato."):"")+(e2?(n?" ":"")+"⚠ "+e2+" não pôde ser importado (veja a pasta "+(BETA?"entrada-beta":"entrada")+" do repositório).":"");render()}
  }catch(x){}finally{SYS.q=0}}
 const qw=()=>S.qmsg?`<div class="al">${e(S.qmsg)} <button class="mini" onclick="S.qmsg='';view()">Fechar</button></div>`:"";
 // ----- METAS -----
