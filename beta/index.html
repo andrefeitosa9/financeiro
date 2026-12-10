@@ -188,6 +188,8 @@ label.big{display:flex;align-items:center;gap:10px;background:var(--card);border
 @media(prefers-color-scheme:dark){.chp.on,.seg button.on,.btn,.ic.on,.pk input:checked+span,.tabs button:nth-child(3) svg{color:#06222c}.btn.o{color:var(--tx)}.btn.rd.o{color:var(--ru)}.chp.on .dot{box-shadow:0 0 0 2px #06222c}}
 
 .mv{display:flex;flex:none;gap:2px}.mv .mini{margin:0;padding:0;min-width:36px;font-size:16px}.mv .mini:disabled{opacity:.3;cursor:default}
+
+.xv small.fm{display:block;font-weight:500;font-size:11px;color:var(--mut);text-align:right;margin-top:1px}
 </style></head><body><div id="root"></div><script id="app">// ===== Controle Financeiro (arquivo único, funciona sem o Claude) =====
 // DADOS: ficam salvos no banco da página (quando publicada no Claude) ou no navegador (localStorage).
 // A linha abaixo é só o ponto de partida. Formato de D: {upd,contas,inv,lanc,fixos,rend,reemb,rec,cfg}
@@ -220,7 +222,7 @@ ty=r=>r[8]=="F"?"Fixos":r[8]=="P"||r[8]=="T"?"Outros":r[6]?"Parcelas":"Gastos do
 let D=norm(clone(SEED)),BK="seed",DBH=null,hide=false,X={},CATL=[];
 try{hide=localStorage.getItem("priv")=="1"}catch(x){}
 const f=v=>hide?"R$ ••••":(Math.abs(v)<.005?0:v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
-const S={tab:"p",m:"",o:"",tp:"",cat:"",q:"",seg:"s",te:"",fxc:0,gm:0,ed:null,ft:"g",msg:"",mm:0,foc:"",ini:0,of:0,oe:""};
+const S={tab:"p",m:"",o:"",tp:"",cat:"",q:"",seg:"s",te:"",ot:"",fxc:0,gm:0,ed:null,ft:"g",msg:"",mm:0,foc:"",ini:0,of:0,oe:""};
 const NK=BETA?"fin_nav_beta_v1":"fin_nav_v1",NKEYS=["tab","seg","m","o","tp","cat","gm"];
 try{const n=JSON.parse(sessionStorage.getItem(NK)||"null");if(n&&typeof n=="object"){if(["p","l","a","m","f","d"].includes(n.tab))S.tab=n.tab;if(n.seg in {l:1,x:1,m:1,i:1,s:1,e:1})S.seg={l:"s",x:"s",m:"e",i:"i",s:"s",e:"e"}[n.seg];if(typeof n.m=="string"){S.m=n.m;S.ini=1}["o","tp","cat"].forEach(k=>{if(typeof n[k]=="string")S[k]=n[k]});if(n.gm===0||n.gm===1||n.gm===2)S.gm=n.gm}}catch(x){}
 const navSave=()=>{try{sessionStorage.setItem(NK,JSON.stringify(NKEYS.reduce((o,k)=>(o[k]=S[k],o),{})))}catch(x){}};
@@ -371,18 +373,19 @@ she=()=>{const s=S.sh;if(!s)return;S.sh=null;ed(s.k=="fx"?"x":s.k,s.i,s.k=="fx"?
 shd=b=>{const s=S.sh;if(!s)return;const r=shRow();if(s.k=="l"&&r&&pinfo(r)){S.sh=null;dl("l",s.i,b);return}if(!b.dataset.c){b.dataset.c=1;b.textContent="Toque de novo para excluir";b.classList.remove("o");return}S.sh=null;if(s.k=="fx")fdx(s.i,s.g);else dl(s.k,s.i,{dataset:{c:1}})};
 function fxcList(){return D.fixos.length?`<div class="xl">${D.fixos.map((r,i)=>xrow({fn:`sho('x',${i},'')`,dot:oc(r[6]||fcid()),d:r[0],tag:r[3]?"estimado":"",s:[r[1],lab(r[6]||fcid()),(ml(r[7])||"desde o início")+" até "+(ml(r[4])||"sem fim"),r[5]||""].filter(Boolean).map(e).join(" · "),v:f(r[2])})).join("")}</div>`:`<div class="em">Nenhum fixo cadastrado. Toque em + para adicionar.</div>`}
 function vL(){const q=S.q.toLowerCase(),sg=[["e","Entradas"],["s","Saídas"],["i","Rendimentos"]],hit=r=>!q||(r[3]+" "+r[4]+" "+(r[7]||"")).toLowerCase().includes(q),
- bar=(all,os,sel)=>`<div class="xf"><input class="in" id="q" type="search" enterkeyhint="search" placeholder="Buscar" value="${e(S.q)}" oninput="S.q=this.value;S.foc='q';view()"><select class="ms" aria-label="${all}" onchange="S.o=this.value;S.foc='';view()"><option value="">${all}</option>${os.map(o=>`<option value="${e(o.id)}"${o.id==sel?" selected":""}>${e(o.nome)}</option>`).join("")}</select></div>`;
+ pdk=r=>r[2]+"|"+r[3]+"|"+r[4]+"|"+(r[7]||""),pd0={},ed=r=>r[1]||(r[6]&&pd0[pdk(r)])||"",
+ bar=(all,os,sel,ex)=>`<div class="xf"><input class="in" id="q" type="search" enterkeyhint="search" placeholder="Buscar" value="${e(S.q)}" oninput="S.q=this.value;S.foc='q';view()"><select class="ms" aria-label="${all}" onchange="${ex?"so(this.value)":"S.o=this.value;S.foc='';view()"}"><option value="">${all}</option>${ex||""}${os.map(o=>`<option value="${e(o.id)}"${o.id==sel?" selected":""}>${e(o.nome)}</option>`).join("")}</select></div>`;
  let h=`<div class="row" style="margin-bottom:10px">${segb(sg,S.seg,"ss")}</div>`;
- if(S.seg=="s"){h+=bar("Todas as origens",D.cfg.origens,S.o)+`<div style="margin-top:8px">${segb([["","Todos"],["Gastos do mês","À vista"],["Parcelas","Parcelas"],["Fixos","Fixos"]],S.tp,"sf")}</div>`;
+ if(S.seg=="s"){D.lanc.forEach(r=>{if(r[6]&&r[1])pd0[pdk(r)]=r[1]});h+=bar("Todas as origens",D.cfg.origens,S.ot?"":S.o,`<option value="t:c"${S.ot=="c"?" selected":""}>Todos os cartões</option><option value="t:a"${S.ot=="a"?" selected":""}>Todas as contas</option>`)+`<div style="margin-top:8px">${segb([["","Todos"],["Gastos do mês","À vista"],["Parcelas","Parcelas"],["Fixos","Fixos"]],S.tp,"sf")}</div>`;
   if(S.tp=="Fixos")h+=`<button class="lnk" style="padding-top:10px" onclick="S.fxc=${S.fxc?0:1};view()">${S.fxc?"Ver os fixos do mês":"Ver todos os fixos cadastrados"}</button>`;
   if(S.tp=="Fixos"&&S.fxc)h+=fxcList();
-  else{const items=D.lanc.map((r,i)=>({r,k:"l",i})).concat(X.FXR.map(r=>({r,k:"x",i:r[10],g:r[9]})),X.MV.concat(X.MN).map(r=>({r,k:"m",i:r[10]}))).filter(({r})=>(!S.m||Gm(r)==S.m)&&(!S.o||r[2]==S.o)&&(!S.tp||ty(r)==S.tp)&&hit(r)).sort((a,b)=>Gm(a.r)!=Gm(b.r)?(Gm(a.r)<Gm(b.r)?1:-1):(a.r[1]||"")!=(b.r[1]||"")?((a.r[1]||"")<(b.r[1]||"")?1:-1):(b.k=="l"?b.i:-1)-(a.k=="l"?a.i:-1)),cnt=r=>!isT(r[2])&&r[8]!="P"&&r[8]!="T",tot=sum(items.filter(x=>cnt(x.r)).map(x=>x.r[5])),vcc=sum(items.filter(x=>cnt(x.r)&&!isA(x.r[2])).map(x=>x.r[5])),sub={};
+  else{const items=D.lanc.map((r,i)=>({r,k:"l",i})).concat(X.FXR.map(r=>({r,k:"x",i:r[10],g:r[9]})),X.MV.concat(X.MN).map(r=>({r,k:"m",i:r[10]}))).filter(({r})=>(!S.m||Gm(r)==S.m)&&(!S.o||r[2]==S.o)&&(!S.ot||(S.ot=="a")==isA(r[2]))&&(!S.tp||ty(r)==S.tp)&&hit(r)).sort((a,b)=>Gm(a.r)!=Gm(b.r)?(Gm(a.r)<Gm(b.r)?1:-1):ed(a.r)!=ed(b.r)?(ed(a.r)<ed(b.r)?1:-1):(b.k=="l"?b.i:-1)-(a.k=="l"?a.i:-1)),cnt=r=>!isT(r[2])&&r[8]!="P"&&r[8]!="T",tot=sum(items.filter(x=>cnt(x.r)).map(x=>x.r[5])),vcc=sum(items.filter(x=>cnt(x.r)&&!isA(x.r[2])).map(x=>x.r[5])),sub={};
    items.forEach(({r})=>{const g=Gm(r);sub[g]=(sub[g]||0)+(cnt(r)?r[5]:0)});
    h+=`<div class="xt"><b>${items.length}</b> lançamento${items.length==1?"":"s"} · <b>${f(tot)}</b> <small>em gastos, sem cartão de terceiro, fatura paga e transferência</small></div><div class="xt" style="margin-top:2px"><small>Contas</small> <b>${f(tot-vcc)}</b> <small>· Cartões</small> <b>${f(vcc)}</b></div>`;
    let gk="",open=false;
    items.forEach(({r,k,i,g})=>{const gg=Gm(r);
     if(gg!=gk){if(open)h+=`</div>`;gk=gg;open=true;h+=(S.m?"":`<div class="xh"><span>${ml(gg)}</span><span>${f(sub[gg])}</span></div>`)+`<div class="xl">`}
-    h+=xrow({fn:`sho('${k=="x"?"fx":k=="m"?"m":"l"}',${i},'${g||""}')`,q:r[4]=="A classificar",dot:oc(r[2]),d:r[3],p:r[6],tag:{F:"fixo",S:"saída",P:"fatura",T:"transferência"}[r[8]]||(isT(r[2])?"terceiro":""),s:[r[1]?dm(r[1]):"",lab(r[2]),r[4],r[7]||""].filter(Boolean).map(e).join(" · "),v:f(r[5]),cl:cnt(r)?"":"mt"})});
+    h+=xrow({fn:`sho('${k=="x"?"fx":k=="m"?"m":"l"}',${i},'${g||""}')`,q:r[4]=="A classificar",dot:oc(r[2]),d:r[3],p:r[6],tag:{F:"fixo",S:"saída",P:"fatura",T:"transferência"}[r[8]]||(isT(r[2])?"terceiro":""),s:[r[1]?dm(r[1]):(ed(r)?"compra "+dm(ed(r)):""),lab(r[2]),r[4],r[7]||""].filter(Boolean).map(e).join(" · "),v:f(r[5])+(isC(r[2])?`<small class="fm">fatura ${ml(r[0])}</small>`:""),cl:cnt(r)?"":"mt"})});
    if(open)h+=`</div>`;if(!items.length)h+=`<div class="em">Nada por aqui${S.q||S.o||S.tp?" com esses filtros":""}. Toque em + para adicionar.</div>`}}
  else if(S.seg=="e"){const oe=isA(S.o)?S.o:"",items=X.EN.map(r=>({r,i:r[10]})).filter(({r})=>(!S.m||r[9]==S.m)&&(!oe||r[2]==oe)&&(!S.te||r[8]==S.te)&&hit(r)).sort((a,b)=>a.r[1]!=b.r[1]?(a.r[1]<b.r[1]?1:-1):b.i-a.i),cnt=r=>r[8]=="E",tot=sum(items.filter(x=>cnt(x.r)).map(x=>x.r[5])),sub={};
   items.forEach(({r})=>{sub[r[0]]=(sub[r[0]]||0)+(cnt(r)?r[5]:0)});
@@ -395,7 +398,7 @@ function vL(){const q=S.q.toLowerCase(),sg=[["e","Entradas"],["s","Saídas"],["i
   h+=rows.length?`<div class="xl">${rows.map(({r,i})=>xrow({fn:`sho('i',${i},'')`,dot:"#8a99a5",d:r[1],s:e(ml(r[0])),v:f(r[2])})).join("")}</div>`:`<div class="em">Nada cadastrado ainda. Toque em + para adicionar.</div>`}
  h+=`<div class="msg ru">${e(S.msg)}</div>`;
  return h+shp()+fdp()+dpp()}
-const ss=v=>{S.dp=null;S.seg=v;S.foc="";view()},sf=v=>{S.tp=v;S.foc="";view()},se=v=>{S.te=v;S.foc="";view()};
+const so=v=>{S.foc="";if(v=="t:c"||v=="t:a"){S.ot=v.slice(2);S.o=""}else{S.ot="";S.o=v}view()},ss=v=>{S.dp=null;S.seg=v;S.foc="";view()},sf=v=>{S.tp=v;S.foc="";view()},se=v=>{S.te=v;S.foc="";view()};
 // ----- ADICIONAR / EDITAR -----
 const fl=(l,h)=>`<label class="fl">${l}${h}</label>`;
 function fdp(){const d=S.fd;if(!d)return"";return`<div class="shd" onclick="S.fd=null;view()"></div><div class="sht"><div class="grip"></div><div class="al">Excluir <b>${e(d.n)}</b> de ${ml(d.g)}?</div><div class="btns sbt col1"><button class="btn rd" onclick="fdo('one')">Só ${ml(d.g)}</button><button class="btn rd" onclick="fdo('from')">${ml(d.g)} e os próximos</button><button class="btn o" onclick="S.fd=null;view()">Cancelar</button></div></div>`}
