@@ -216,13 +216,13 @@ norm=d=>{const c=d.cfg=d.cfg||{};c.ini=c.ini||"2027-01";["lanc","fixos","rend","
  if(!c.v||c.v<2){d.fixos.forEach(x=>{if(!x[6]||x[6]=="Conta")x[6]="Conta Itaú"});c.v=2;d._m=1}
  if(c.v<3){if(c.ini=="2027-01")c.ini="2026-12";const OR=c.origens,cart=id=>(OR.find(o=>o.id==id)||{}).tipo=="cartao",pv=m=>{const[y,mm]=m.split("-").map(Number);return ym(y*12+mm-2)};d.fixos.forEach(x=>{if(cart(x[6])){if(x[7])x[7]=pv(x[7]);if(x[4])x[4]=pv(x[4])}});c.v=3;d._m=1}
  return d},
-ty=r=>r[8]=="F"?"Fixos":r[6]?"Parcelas":"Gastos do mês",opt=(a,s)=>a.map(x=>`<option value="${e(x)}"${x==s?" selected":""}>${e(x)}</option>`).join("");
+ty=r=>r[8]=="F"?"Fixos":r[8]=="P"||r[8]=="T"?"Outros":r[6]?"Parcelas":"Gastos do mês",opt=(a,s)=>a.map(x=>`<option value="${e(x)}"${x==s?" selected":""}>${e(x)}</option>`).join("");
 let D=norm(clone(SEED)),BK="seed",DBH=null,hide=false,X={},CATL=[];
 try{hide=localStorage.getItem("priv")=="1"}catch(x){}
 const f=v=>hide?"R$ ••••":(Math.abs(v)<.005?0:v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
-const S={tab:"p",m:"",o:"",tp:"",cat:"",q:"",seg:"l",gm:0,ed:null,ft:"g",msg:"",mm:0,foc:"",ini:0,of:0,oe:""};
+const S={tab:"p",m:"",o:"",tp:"",cat:"",q:"",seg:"s",te:"",fxc:0,gm:0,ed:null,ft:"g",msg:"",mm:0,foc:"",ini:0,of:0,oe:""};
 const NK=BETA?"fin_nav_beta_v1":"fin_nav_v1",NKEYS=["tab","seg","m","o","tp","cat","gm"];
-try{const n=JSON.parse(sessionStorage.getItem(NK)||"null");if(n&&typeof n=="object"){if(["p","l","a","m","f","d"].includes(n.tab))S.tab=n.tab;if(["l","x","m","i"].includes(n.seg))S.seg=n.seg;if(typeof n.m=="string"){S.m=n.m;S.ini=1}["o","tp","cat"].forEach(k=>{if(typeof n[k]=="string")S[k]=n[k]});if(n.gm===0||n.gm===1||n.gm===2)S.gm=n.gm}}catch(x){}
+try{const n=JSON.parse(sessionStorage.getItem(NK)||"null");if(n&&typeof n=="object"){if(["p","l","a","m","f","d"].includes(n.tab))S.tab=n.tab;if(n.seg in {l:1,x:1,m:1,i:1,s:1,e:1})S.seg={l:"s",x:"s",m:"e",i:"i",s:"s",e:"e"}[n.seg];if(typeof n.m=="string"){S.m=n.m;S.ini=1}["o","tp","cat"].forEach(k=>{if(typeof n[k]=="string")S[k]=n[k]});if(n.gm===0||n.gm===1||n.gm===2)S.gm=n.gm}}catch(x){}
 const navSave=()=>{try{sessionStorage.setItem(NK,JSON.stringify(NKEYS.reduce((o,k)=>(o[k]=S[k],o),{})))}catch(x){}};
 // ----- derivação -----
 function fxSplit(x,fi,sg,G,mode,nw){const old=x.fixos[fi];if(!old||JSON.stringify(old)!=sg)throw Error("O fixo mudou em outro lugar. Atualize a página.");
@@ -237,10 +237,12 @@ function derive(){const ini=D.cfg.ini||"2026-12",LT=D.lanc,
  if(gl.length){const ix=m=>{const[y,mm]=m.split("-").map(Number);return y*12+mm-1};for(let k=ix(gl[0]);k<=ix(mnext(gl[gl.length-1]));k++)MD.push(ym(k))}
  const FXR=[].concat(...MD.map(m=>D.fixos.map((x,fi)=>[x,fi]).filter(([x])=>m<=(x[4]||"9999")&&m>=(x[7]||"0000")).map(([x,fi])=>{const o=x[6]||fcid();return[isC(o)?mnext(m):m,"",o,x[0],x[1],x[2],"","fixo"+(x[3]?" estimado":"")+(x[5]?" • "+x[5]:""),"F",m,fi]}))),
  MV=D.mov.map((r,i)=>[r,i]).filter(([r])=>r[1]=="s"&&r[6]!=NG&&isA(r[2])&&/^\d{4}-\d{2}-\d{2}$/.test(r[0]||"")).map(([r,i])=>{const m=fm(r[0],r[2]);return[m,r[0],r[2],r[4]||"Saída",r[6]||"A classificar",+r[3]||0,"","","S",m,i]}),
+ MN=D.mov.map((r,i)=>[r,i]).filter(([r])=>/^\d{4}-\d{2}-\d{2}$/.test(r[0]||"")&&((r[1]=="s"&&r[6]==NG)||r[1]=="t")).map(([r,i])=>{const m=r[0].slice(0,7);return r[1]=="t"?[m,r[0],r[2],r[4]||"Transferência","Transferência",+r[3]||0,"","para "+lab(r[5]),"T",m,i]:[m,r[0],r[2],r[4]||NG,NG,+r[3]||0,"","","P",m,i]}),
+ EN=D.mov.map((r,i)=>[r,i]).filter(([r])=>/^\d{4}-\d{2}-\d{2}$/.test(r[0]||"")&&(r[1]=="e"||r[1]=="t")).map(([r,i])=>{const m=r[0].slice(0,7);return r[1]=="t"?[m,r[0],r[5],r[4]||"Transferência","Transferência",+r[3]||0,"","de "+lab(r[2]),"R",m,i]:[m,r[0],r[2],r[4]||"Entrada","Entrada",+r[3]||0,"","","E",m,i]}),
  L=LT.filter(r=>!isT(r[2])).concat(FXR,MV).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0),U=LT.filter(r=>isT(r[2])),
  meses=[...new Set([...L.map(r=>r[0]),...U.map(r=>r[0]),...D.rec.map(r=>r[0]),...D.reemb.map(r=>r[0])])].sort(),
  gmeses=[...new Set([...L,...U].map(Gm))].filter(m=>m>=ini).sort();
- X={L,U,FXR,MV,MD,meses,gmeses,pm:meses.filter(m=>m>=(meses.find(q=>L.some(r=>r[0]==q&&isC(r[2])))||"0")),m0:meses.find(m=>L.some(r=>r[0]==m&&isC(r[2])))||meses[0]||"",mt:m=>sum(L.filter(r=>r[0]==m).map(r=>r[5])),gt:m=>sum(L.filter(r=>Gm(r)==m).map(r=>r[5])),OL:D.cfg.origens.filter(o=>!o.terceiro&&(L.some(r=>r[2]==o.id)||(o.tipo=="cartao"&&!o.arq))).map(o=>o.id),CL:D.cfg.origens.filter(o=>o.tipo=="cartao"&&!o.terceiro&&(!o.arq||L.some(r=>r[2]==o.id)))};
+ X={L,U,FXR,MV,MN,EN,MD,meses,gmeses,pm:meses.filter(m=>m>=(meses.find(q=>L.some(r=>r[0]==q&&isC(r[2])))||"0")),m0:meses.find(m=>L.some(r=>r[0]==m&&isC(r[2])))||meses[0]||"",mt:m=>sum(L.filter(r=>r[0]==m).map(r=>r[5])),gt:m=>sum(L.filter(r=>Gm(r)==m).map(r=>r[5])),OL:D.cfg.origens.filter(o=>!o.terceiro&&(L.some(r=>r[2]==o.id)||(o.tipo=="cartao"&&!o.arq))).map(o=>o.id),CL:D.cfg.origens.filter(o=>o.tipo=="cartao"&&!o.terceiro&&(!o.arq||L.some(r=>r[2]==o.id)))};
  const cm=today().slice(0,7),dm0=gmeses.includes(cm)?cm:(gmeses.find(m=>m>=cm)||gmeses[gmeses.length-1]||"");
  if(!S.ini){S.m=dm0;S.ini=1}else if(S.m&&!gmeses.includes(S.m))S.m=dm0}
 function sa(o){const ref=D.upd||"",hj=today(),ok=d=>d&&d>ref&&d<=hj;let v=+o.saldo||0;
@@ -367,22 +369,33 @@ function shp(){const s=S.sh,r=shRow();if(!s||!r)return"";let t,v,L;
 const sho=(k,i,g)=>{S.sh={k,i,g:g||""};S.dp=null;S.fd=null;view()},shx=()=>{S.sh=null;view()},
 she=()=>{const s=S.sh;if(!s)return;S.sh=null;ed(s.k=="fx"?"x":s.k,s.i,s.k=="fx"?s.g:undefined)},
 shd=b=>{const s=S.sh;if(!s)return;const r=shRow();if(s.k=="l"&&r&&pinfo(r)){S.sh=null;dl("l",s.i,b);return}if(!b.dataset.c){b.dataset.c=1;b.textContent="Toque de novo para excluir";b.classList.remove("o");return}S.sh=null;if(s.k=="fx")fdx(s.i,s.g);else dl(s.k,s.i,{dataset:{c:1}})};
-function vL(){const q=S.q.toLowerCase(),sg=[["l","Gastos"],["x","Fixos"],["m","Contas"],["i","Rendimentos"]];let h=`<div class="row" style="margin-bottom:10px">${segb(sg,S.seg,"ss")}</div>`;
- if(S.seg=="l"){const items=D.lanc.map((r,i)=>({r,k:"l",i})).concat(X.FXR.map(r=>({r,k:"x",i:r[10],g:r[9]})),X.MV.map(r=>({r,k:"m",i:r[10]}))).filter(({r})=>(!S.m||Gm(r)==S.m)&&(!S.o||r[2]==S.o)&&(!S.tp||ty(r)==S.tp)&&(!q||(r[3]+" "+r[4]+" "+(r[7]||"")).toLowerCase().includes(q))).sort((a,b)=>a.r[0]!=b.r[0]?(a.r[0]<b.r[0]?1:-1):isA(a.r[2])!=isA(b.r[2])?(isA(a.r[2])?1:-1):(a.r[1]||"")!=(b.r[1]||"")?((a.r[1]||"")<(b.r[1]||"")?1:-1):(b.k=="l"?b.i:-1)-(a.k=="l"?a.i:-1)),tot=sum(items.filter(x=>!isT(x.r[2])).map(x=>x.r[5])),sub={};
-  items.forEach(({r})=>{const g=r[0]+"|"+(isA(r[2])?"a":"c");sub[g]=(sub[g]||0)+(isT(r[2])?0:r[5])});
-  h+=`<div class="xf"><input class="in" id="q" type="search" enterkeyhint="search" placeholder="Buscar" value="${e(S.q)}" oninput="S.q=this.value;S.foc='q';view()"><select class="ms" aria-label="Origem" onchange="S.o=this.value;S.foc='';view()"><option value="">Todas as origens</option>${D.cfg.origens.map(o=>`<option value="${e(o.id)}"${o.id==S.o?" selected":""}>${e(o.nome)}</option>`).join("")}</select></div><div style="margin-top:8px">${segb([["","Todos"],["Gastos do mês","À vista"],["Parcelas","Parcelas"],["Fixos","Fixos"]],S.tp,"sf")}</div>
-<div class="xt"><b>${items.length}</b> lançamento${items.length==1?"":"s"} · <b>${f(tot)}</b> <small>sem cartão de terceiro</small></div>`;
+function fxcList(){return D.fixos.length?`<div class="xl">${D.fixos.map((r,i)=>xrow({fn:`sho('x',${i},'')`,dot:oc(r[6]||fcid()),d:r[0],tag:r[3]?"estimado":"",s:[r[1],lab(r[6]||fcid()),(ml(r[7])||"desde o início")+" até "+(ml(r[4])||"sem fim"),r[5]||""].filter(Boolean).map(e).join(" · "),v:f(r[2])})).join("")}</div>`:`<div class="em">Nenhum fixo cadastrado. Toque em + para adicionar.</div>`}
+function vL(){const q=S.q.toLowerCase(),sg=[["e","Entradas"],["s","Saídas"],["i","Rendimentos"]],hit=r=>!q||(r[3]+" "+r[4]+" "+(r[7]||"")).toLowerCase().includes(q),
+ bar=(all,os,sel)=>`<div class="xf"><input class="in" id="q" type="search" enterkeyhint="search" placeholder="Buscar" value="${e(S.q)}" oninput="S.q=this.value;S.foc='q';view()"><select class="ms" aria-label="${all}" onchange="S.o=this.value;S.foc='';view()"><option value="">${all}</option>${os.map(o=>`<option value="${e(o.id)}"${o.id==sel?" selected":""}>${e(o.nome)}</option>`).join("")}</select></div>`;
+ let h=`<div class="row" style="margin-bottom:10px">${segb(sg,S.seg,"ss")}</div>`;
+ if(S.seg=="s"){h+=bar("Todas as origens",D.cfg.origens,S.o)+`<div style="margin-top:8px">${segb([["","Todos"],["Gastos do mês","À vista"],["Parcelas","Parcelas"],["Fixos","Fixos"]],S.tp,"sf")}</div>`;
+  if(S.tp=="Fixos")h+=`<button class="lnk" style="padding-top:10px" onclick="S.fxc=${S.fxc?0:1};view()">${S.fxc?"Ver os fixos do mês":"Ver todos os fixos cadastrados"}</button>`;
+  if(S.tp=="Fixos"&&S.fxc)h+=fxcList();
+  else{const items=D.lanc.map((r,i)=>({r,k:"l",i})).concat(X.FXR.map(r=>({r,k:"x",i:r[10],g:r[9]})),X.MV.concat(X.MN).map(r=>({r,k:"m",i:r[10]}))).filter(({r})=>(!S.m||Gm(r)==S.m)&&(!S.o||r[2]==S.o)&&(!S.tp||ty(r)==S.tp)&&hit(r)).sort((a,b)=>a.r[0]!=b.r[0]?(a.r[0]<b.r[0]?1:-1):isA(a.r[2])!=isA(b.r[2])?(isA(a.r[2])?1:-1):(a.r[1]||"")!=(b.r[1]||"")?((a.r[1]||"")<(b.r[1]||"")?1:-1):(b.k=="l"?b.i:-1)-(a.k=="l"?a.i:-1)),cnt=r=>!isT(r[2])&&r[8]!="P"&&r[8]!="T",tot=sum(items.filter(x=>cnt(x.r)).map(x=>x.r[5])),sub={};
+   items.forEach(({r})=>{const g=r[0]+"|"+(isA(r[2])?"a":"c");sub[g]=(sub[g]||0)+(cnt(r)?r[5]:0)});
+   h+=`<div class="xt"><b>${items.length}</b> lançamento${items.length==1?"":"s"} · <b>${f(tot)}</b> <small>em gastos, sem cartão de terceiro, fatura paga e transferência</small></div>`;
+   let gk="",open=false;
+   items.forEach(({r,k,i,g})=>{const gg=r[0]+"|"+(isA(r[2])?"a":"c");
+    if(gg!=gk){if(open)h+=`</div>`;gk=gg;open=true;h+=`<div class="xh"><span>${isA(r[2])?"Contas · ":"Fatura "}${ml(r[0])}</span><span>${f(sub[gg])}</span></div><div class="xl">`}
+    h+=xrow({fn:`sho('${k=="x"?"fx":k=="m"?"m":"l"}',${i},'${g||""}')`,q:r[4]=="A classificar",dot:oc(r[2]),d:r[3],p:r[6],tag:{F:"fixo",S:"saída",P:"fatura",T:"transferência"}[r[8]]||(isT(r[2])?"terceiro":""),s:[r[1]?dm(r[1]):"",lab(r[2]),r[4],r[7]||""].filter(Boolean).map(e).join(" · "),v:f(r[5]),cl:cnt(r)?"":"mt"})});
+   if(open)h+=`</div>`;if(!items.length)h+=`<div class="em">Nada por aqui${S.q||S.o||S.tp?" com esses filtros":""}. Toque em + para adicionar.</div>`}}
+ else if(S.seg=="e"){const oe=isA(S.o)?S.o:"",items=X.EN.map(r=>({r,i:r[10]})).filter(({r})=>(!S.m||r[9]==S.m)&&(!oe||r[2]==oe)&&(!S.te||r[8]==S.te)&&hit(r)).sort((a,b)=>a.r[1]!=b.r[1]?(a.r[1]<b.r[1]?1:-1):b.i-a.i),cnt=r=>r[8]=="E",tot=sum(items.filter(x=>cnt(x.r)).map(x=>x.r[5])),sub={};
+  items.forEach(({r})=>{sub[r[0]]=(sub[r[0]]||0)+(cnt(r)?r[5]:0)});
+  h+=bar("Todas as contas",accts(),oe)+`<div style="margin-top:8px">${segb([["","Todos"],["E","Recebimentos"],["R","Transferências"]],S.te,"se")}</div><div class="xt"><b>${items.length}</b> lançamento${items.length==1?"":"s"} · <b>${f(tot)}</b> <small>recebidos, sem transferências</small></div>`;
   let gk="",open=false;
-  items.forEach(({r,k,i,g})=>{const gg=r[0]+"|"+(isA(r[2])?"a":"c");
-   if(gg!=gk){if(open)h+=`</div>`;gk=gg;open=true;h+=`<div class="xh"><span>${isA(r[2])?"Contas · ":"Fatura "}${ml(r[0])}</span><span>${f(sub[gg])}</span></div><div class="xl">`}
-   h+=xrow({fn:`sho('${k=="x"?"fx":k=="m"?"m":"l"}',${i},'${g||""}')`,q:r[4]=="A classificar",dot:oc(r[2]),d:r[3],p:r[6],tag:r[8]=="F"?"fixo":r[8]=="S"?"saída":isT(r[2])?"terceiro":"",s:[r[1]?dm(r[1]):"",lab(r[2]),r[4],r[7]||""].filter(Boolean).map(e).join(" · "),v:f(r[5]),cl:isT(r[2])?"mt":""})});
-  if(open)h+=`</div>`;if(!items.length)h+=`<div class="em">Nada por aqui${S.q||S.o||S.tp?" com esses filtros":""}. Toque em + para adicionar.</div>`;
-  h+=`<div class="msg ru">${e(S.msg)}</div>`}
- else{const key=K[S.seg],rows=D[key].map((r,i)=>({r,i})).sort((p,q)=>{const x=p.r[0],y=q.r[0];return S.seg=="x"?p.i-q.i:x==y?q.i-p.i:(x<y?1:-1)}),TP={e:"Entrada",s:"Saída",t:"Transferência"};
-  h+=rows.length?`<div class="xl">${rows.map(({r,i})=>S.seg=="x"?xrow({fn:`sho('x',${i},'')`,dot:oc(r[6]||fcid()),d:r[0],tag:r[3]?"estimado":"",s:[r[1],lab(r[6]||fcid()),(ml(r[7])||"desde o início")+" até "+(ml(r[4])||"sem fim"),r[5]||""].filter(Boolean).map(e).join(" · "),v:f(r[2])}):S.seg=="m"?xrow({fn:`sho('m',${i},'')`,dot:oc(r[2]),d:r[4]||TP[r[1]],s:[dm(r[0]),TP[r[1]],lab(r[2])+(r[1]=="t"?" → "+lab(r[5]):""),r[1]=="s"?(r[6]||"A classificar"):""].filter(Boolean).map(e).join(" · "),v:(r[1]=="e"?"+ ":r[1]=="s"?"− ":"")+f(r[3]),cl:r[1]=="e"?"ok":r[1]=="s"?"ru":""}):xrow({fn:`sho('i',${i},'')`,dot:"#8a99a5",d:r[1],s:e(ml(r[0])),v:f(r[2])})).join("")}</div>`:`<div class="em">Nada cadastrado ainda. Toque em + para adicionar.</div>`;
-  h+=`<div class="msg ru">${e(S.msg)}</div>`}
+  items.forEach(({r,i})=>{if(r[0]!=gk){if(open)h+=`</div>`;gk=r[0];open=true;h+=`<div class="xh"><span>${ml(r[0])}</span><span>${f(sub[r[0]])}</span></div><div class="xl">`}
+   h+=xrow({fn:`sho('m',${i},'')`,dot:oc(r[2]),d:r[3],tag:r[8]=="R"?"transferência":"",s:[dm(r[1]),lab(r[2]),r[7]||""].filter(Boolean).map(e).join(" · "),v:(r[8]=="E"?"+ ":"")+f(r[5]),cl:r[8]=="E"?"ok":"mt"})});
+  if(open)h+=`</div>`;if(!items.length)h+=`<div class="em">Nada por aqui${S.q||oe||S.te||S.m?" neste filtro":""}. Para registrar, toque em + e escolha Conta.</div>`}
+ else{const rows=D.rend.map((r,i)=>({r,i})).sort((p,q)=>{const x=p.r[0],y=q.r[0];return x==y?q.i-p.i:(x<y?1:-1)});
+  h+=rows.length?`<div class="xl">${rows.map(({r,i})=>xrow({fn:`sho('i',${i},'')`,dot:"#8a99a5",d:r[1],s:e(ml(r[0])),v:f(r[2])})).join("")}</div>`:`<div class="em">Nada cadastrado ainda. Toque em + para adicionar.</div>`}
+ h+=`<div class="msg ru">${e(S.msg)}</div>`;
  return h+shp()+fdp()+dpp()}
-const ss=v=>{S.dp=null;S.seg=v;S.foc="";view()},sf=v=>{S.tp=v;S.foc="";view()};
+const ss=v=>{S.dp=null;S.seg=v;S.foc="";view()},sf=v=>{S.tp=v;S.foc="";view()},se=v=>{S.te=v;S.foc="";view()};
 // ----- ADICIONAR / EDITAR -----
 const fl=(l,h)=>`<label class="fl">${l}${h}</label>`;
 function fdp(){const d=S.fd;if(!d)return"";return`<div class="shd" onclick="S.fd=null;view()"></div><div class="sht"><div class="grip"></div><div class="al">Excluir <b>${e(d.n)}</b> de ${ml(d.g)}?</div><div class="btns sbt col1"><button class="btn rd" onclick="fdo('one')">Só ${ml(d.g)}</button><button class="btn rd" onclick="fdo('from')">${ml(d.g)} e os próximos</button><button class="btn o" onclick="S.fd=null;view()">Cancelar</button></div></div>`}
@@ -447,7 +460,7 @@ async function sv(){const ed=S.ed,t=ed?ed.k:S.ft,g=i=>($(i)||{}).value||"",sg=ed
    else await mutate(x=>rep(x,nf))}
   else if(t=="m"){const d=g("f_d"),ty=g("f_t"),o=g("f_o"),q=g("f_q"),c=g("f_c");if(!d)return er("Informe a data.");if(!o)return er("Cadastre uma conta em Ajustes primeiro.");if(ty=="t"&&(!q||q==o))return er("Escolha uma conta de destino diferente da origem.");if(ty=="s"&&!c)return er("Escolha a categoria do gasto.");await mutate(x=>rep(x,ty=="s"?[d,ty,o,v,ds,"",c]:[d,ty,o,v,ds,ty=="t"?q:""]))}
   else{if(!g("f_m"))return er("Informe o mês.");await mutate(x=>rep(x,[g("f_m"),g("f_o"),v]))}
-  if(ed){S.ed=null;S.tab="l";S.seg=t=="x"&&ed.gm?"l":{g:"l",x:"x",m:"m",i:"i"}[t];S.msg="";render()}else{S.msg="";S.fa=1;S.undo={key:t=="g"?"lanc":key,sigs:add.map(r=>JSON.stringify(r))};view();window.scrollTo(0,0);toast({g:"Gasto",x:"Fixo",m:"Movimentação",i:"Rendimento"}[t]+" salvo: "+(ds||"")+(ds?" ":"")+f(v),"Desfazer",undo)}
+  if(ed){S.ed=null;S.tab="l";S.seg=t=="i"?"i":t=="m"&&g("f_t")=="e"?"e":"s";if(t=="x"){S.tp="Fixos";S.fxc=ed.gm?0:1}S.msg="";render()}else{S.msg="";S.fa=1;S.undo={key:t=="g"?"lanc":key,sigs:add.map(r=>JSON.stringify(r))};view();window.scrollTo(0,0);toast({g:"Gasto",x:"Fixo",m:"Movimentação",i:"Rendimento"}[t]+" salvo: "+(ds||"")+(ds?" ":"")+f(v),"Desfazer",undo)}
  }catch(x){er("Não consegui salvar: "+(x.message||x))}}
 function undo(){const u=S.undo;if(!u)return;S.undo=null;mutate(x=>{u.sigs.forEach(sg=>{for(let j=x[u.key].length-1;j>=0;j--)if(JSON.stringify(x[u.key][j])==sg){x[u.key].splice(j,1);break}})}).then(()=>{render();toast("Desfeito")}).catch(x=>toast("Não consegui desfazer: "+(x.message||x)))}
 function ed(k,i,g){S.fa=0;const row=D[K[k]][i];if(!row)return;S.fd=null;S.dp=null;S.ed={k:k=="l"?"g":k,row,sig:JSON.stringify(row),gm:k=="x"&&g?g:""};S.tab="a";S.msg="";render()}
